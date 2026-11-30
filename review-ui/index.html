@@ -44,23 +44,24 @@
           <div><p class="eyebrow">REVIEW INBOX</p><h1>审核队列</h1></div>
           <span id="queue-count" class="count-pill">—</span>
         </div>
+        <div class="queue-tip"><strong>先处理 P0 / P1，从第一条开始</strong><span>按“看提示 → 核对证据 → 写判断”的顺序，一次审一条。</span></div>
         <div class="status-filter" role="group" aria-label="审核状态">
           <button data-status="pending" class="active">待审核 <span id="pending-count">—</span></button>
           <button data-status="reviewed">已审核</button>
           <button data-status="all">全部</button>
         </div>
         <div class="filter-row">
-          <label class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索目标、任务 ID 或 Skill" aria-label="搜索任务"></label>
-          <select id="priority-filter" aria-label="按优先级筛选">
-            <option value="">全部优先级</option><option value="P0">P0 · 已确认失败</option>
-            <option value="P1">P1 · 待复核信号</option><option value="P2">P2 · 执行规则</option>
-            <option value="none">无发现</option>
+          <label class="search-box"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索任务内容、编号或技能" aria-label="搜索任务"></label>
+          <select id="priority-filter" aria-label="按提示类型筛选">
+            <option value="">全部提示类型</option><option value="P0">P0 · 已确认有问题</option>
+            <option value="P1">P1 · 需要你判断</option><option value="P2">P2 · 执行异常提示</option>
+            <option value="none">没有提示</option>
           </select>
         </div>
         <div id="queue-error" class="inline-error" hidden></div>
         <div id="task-list" class="task-list" aria-live="polite"><div class="list-loading"><span></span><span></span><span></span><p>正在读取审核任务…</p></div></div>
         <button id="load-more" class="load-more" hidden>加载更多</button>
-        <div class="queue-foot"><span class="dot"></span>信号仅供复核，不代表自动定责</div>
+        <div class="queue-foot"><span class="dot"></span>提示只是线索，最终由你判断</div>
       </aside>
 
       <section id="detail" class="detail-panel" aria-label="任务证据详情">
@@ -68,41 +69,41 @@
       </section>
 
       <aside class="review-panel">
-        <div class="review-heading"><p class="eyebrow">HUMAN DECISION</p><h2>人工结论</h2><span class="local-badge">写入本地</span></div>
+        <div class="review-heading"><p class="eyebrow">STEP 3</p><h2>3. 写下你的判断</h2><span class="local-badge">保存在本机</span></div>
         <div id="current-label" class="current-label" hidden></div>
         <form id="review-form">
           <fieldset class="decision-list">
-            <legend>选择审核结果</legend>
-            <label class="decision-card danger"><input type="radio" name="decision" value="confirm" checked>
-              <span class="decision-check"></span><span><strong>确认问题</strong><small>证据支持任务或路由失败</small></span></label>
+            <legend>这条提示是否成立？</legend>
+            <label class="decision-card danger"><input type="radio" name="decision" value="confirm">
+              <span class="decision-check"></span><span><strong>确认有问题</strong><small>确实存在选错技能或执行错误</small></span></label>
             <label class="decision-card"><input type="radio" name="decision" value="false_positive">
-              <span class="decision-check"></span><span><strong>标记误报</strong><small>信号不成立，但不冒充任务成功</small></span></label>
+              <span class="decision-check"></span><span><strong>这是误报</strong><small>提示不成立，但不代表任务一定成功</small></span></label>
             <label class="decision-card"><input type="radio" name="decision" value="insufficient">
-              <span class="decision-check"></span><span><strong>证据不足</strong><small>保留未知，等待补充证据</small></span></label>
+              <span class="decision-check"></span><span><strong>暂时无法判断</strong><small>证据还不够，保留待查</small></span></label>
           </fieldset>
-          <label id="stage-field" class="field"><span>失败阶段 <b>*</b></span>
+          <label id="stage-field" class="field" hidden><span>问题出在哪里？ <b>*</b></span>
             <select id="failure-stage" name="failure_stage">
-              <option value="routing">路由 · 选错或漏选 Skill</option>
-              <option value="execution">执行 · Skill 执行过程失败</option>
-              <option value="environment">环境 · 依赖或运行环境失败</option>
-              <option value="requirements">需求 · 需求或验收定义问题</option>
+              <option value="routing">技能选择错误或漏选</option>
+              <option value="execution">执行过程出错</option>
+              <option value="environment">运行环境或依赖问题</option>
+              <option value="requirements">需求或验收标准问题</option>
             </select>
           </label>
-          <label class="field"><span>审核说明 <b>*</b><small id="comment-count">0 / 1800</small></span>
-            <textarea id="review-comment" name="comment" rows="5" maxlength="1800" placeholder="写下你核对到的事实、判断依据或需要补充的证据…" required></textarea>
+          <label class="field"><span>为什么这样判断？ <b>*</b><small id="comment-count">0 / 1800</small></span>
+            <textarea id="review-comment" name="comment" rows="5" maxlength="1800" placeholder="例如：任务要求压缩图片，但没有生成新文件；已核对第 2 条检查结果。" required></textarea>
           </label>
-          <p class="revision-note">修改已有人工结论时，这段说明也会作为修订原因保留。</p>
+          <p class="revision-note">每次保存都会保留历史记录；修改旧结论时，这里填写修改原因。</p>
           <div id="save-error" class="inline-error" hidden></div>
-          <button id="save-label" class="primary-button" type="submit"><svg><use href="#i-check"/></svg><span>保存人工结论</span></button>
-          <button id="next-task" class="secondary-button" type="button">下一条待审<svg><use href="#i-arrow"/></svg></button>
+          <button id="save-label" class="primary-button" type="submit"><svg><use href="#i-check"/></svg><span>保存判断</span></button>
+          <button id="next-task" class="secondary-button" type="button">暂时跳过，看下一条<svg><use href="#i-arrow"/></svg></button>
         </form>
-        <div class="trust-note"><svg><use href="#i-shield"/></svg><p>“误报”与“证据不足”均记为未知。只有具备客观产物验证时，才能标记任务成功。</p></div>
+        <div class="trust-note"><svg><use href="#i-shield"/></svg><p>“误报”和“暂时无法判断”都不会被记为成功。只有文件经过客观检查，才能认定任务成功。</p></div>
       </aside>
     </section>
 
     <section id="compare-view" class="compare-view" hidden aria-label="修复前后对照">
       <div class="compare-header">
-        <div><p class="eyebrow">BEFORE / AFTER</p><h1>修复前后对照</h1><p>手动选择同一问题的两次运行，对照路由、执行、产物与人工结论。</p></div>
+        <div><p class="eyebrow">BEFORE / AFTER</p><h1>修复前后对照</h1><p>选择同一问题的两次运行，对照技能选择、执行过程、文件检查与人工判断。</p></div>
         <span class="evidence-badge"><svg><use href="#i-file"/></svg>证据来自任务记录</span>
       </div>
       <div class="compare-selectors">

@@ -218,6 +218,36 @@ textarea::placeholder { color: #99a49f; }
 .toast.error { background: #853e36; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 footer { min-height: 38px; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 24px; border-top: 1px solid var(--line); color: #87938f; background: #fff; font-size: 9px; }
+/* Keep long skill names inside the queue instead of expanding the whole grid. */
+.workspace { grid-template-columns: 310px minmax(0, 1fr) 330px; }
+.workspace > *, .task-list, .task-card, .task-card-footer, .section-block { min-width: 0; }
+.task-card { overflow: hidden; }
+.task-card-footer { flex-wrap: wrap; gap: 4px 8px; }
+.finding-head { flex-wrap: wrap; }
+.queue-tip { margin: 0 5px 16px; padding: 11px 12px; background: var(--accent-soft); border-radius: 8px; }
+.queue-tip strong, .queue-tip span { display: block; }
+.queue-tip strong { color: var(--accent-dark); font-size: 12px; margin-bottom: 3px; }
+.queue-tip span { color: #425f58; font-size: 11px; line-height: 1.6; }
+.review-guide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-bottom: 12px; padding: 14px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.guide-step { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 0 13px; }
+.guide-step + .guide-step { border-left: 1px solid var(--line); }
+.guide-number { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 auto; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); font-size: 12px; font-weight: 750; }
+.guide-step p { margin: 0; min-width: 0; }
+.guide-step strong, .guide-step small { display: block; }
+.guide-step strong { font-size: 12px; }
+.guide-step small { color: var(--muted); font-size: 10px; margin-top: 2px; }
+.context-hint { margin: 0 0 18px; color: #425f58; font-size: 12px; line-height: 1.65; }
+.context-hint strong { color: var(--accent-dark); }
+.evidence-group + .evidence-group { margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+.evidence-group h3 { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.raw-records summary { cursor: pointer; list-style: none; }
+.raw-records summary::-webkit-details-marker { display: none; }
+.raw-records summary .section-title { margin-bottom: 0; }
+.raw-records[open] summary { margin-bottom: 14px; }
+.raw-records summary .section-title span::after { content: " · 点击展开"; }
+.raw-records[open] summary .section-title span::after { content: " · 点击收起"; }
+.decision-card small { font-size: 10px; line-height: 1.5; }
+.primary-button, .secondary-button { min-height: 44px; }
 @media (max-width: 1240px) {
   .workspace { grid-template-columns: 280px minmax(0, 1fr); }
   .review-panel { grid-column: 2; border-left: 0; border-top: 1px solid var(--line); }

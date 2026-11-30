@@ -24,12 +24,12 @@ const state = {
 };
 
 const labels = {
-  priority: { P0: "P0 · 确认失败", P1: "P1 · 待复核", P2: "P2 · 执行规则", none: "无发现" },
-  dimensions: { routing: "路由", execution: "执行", artifact: "产物", exit: "退出", outcome: "结果" },
+  priority: { P0: "P0 · 已确认有问题", P1: "P1 · 需要你判断", P2: "P2 · 执行异常提示", none: "没有提示" },
+  dimensions: { routing: "技能选择", execution: "执行过程", artifact: "文件产物", exit: "程序退出", outcome: "最终结果" },
   status: { pass: "通过", fail: "失败", unknown: "未知" },
-  events: { selection: "Skill / 工具选择", tool_result: "工具结果", artifact: "产物记录", verification: "独立验证", process_result: "进程结果" },
+  events: { selection: "技能 / 工具选择", tool_result: "工具返回结果", artifact: "文件产物记录", verification: "独立检查", process_result: "程序退出结果" },
   outcome: { success: "成功", failure: "失败", unknown: "未知", abandoned: "已放弃" },
-  stage: { routing: "路由", execution: "执行", environment: "环境", requirements: "需求", unknown: "未归因" },
+  stage: { routing: "技能选择", execution: "执行过程", environment: "运行环境", requirements: "需求或验收", unknown: "未定位" },
 };
 
 let toastTimer;
@@ -128,6 +128,30 @@ function currentLabelHtml(task) {
   return `<strong>当前${source}：${h(outcome + stage)}</strong><p>${h(task.comment || "没有附加说明")}</p>`;
 }
 
+const findingLabels = {
+  confirmed_routing_issue: "已有记录确认技能选择有问题",
+  confirmed_task_failure: "已有记录确认任务失败",
+  label_evidence_conflict: "已有结论与检查证据不一致",
+  user_correction_candidate: "用户曾纠正这次执行",
+  multiple_selections_review_needed: "使用了多个技能，需要确认是否都有必要",
+  required_not_selected: "可能漏选了应该使用的技能",
+  forbidden_selection: "可能选用了不适合这个任务的技能",
+  excess_selections: "技能使用次数超过约定上限",
+};
+
+function reviewHint(task) {
+  const rules = new Set(task.findings.map((finding) => finding.rule));
+  if (rules.has("multiple_selections_review_needed") || rules.has("excess_selections")) {
+    return "这条任务用了多个或多次技能。逐个看是否必要；数量多不等于一定选错。";
+  }
+  if (rules.has("forbidden_selection")) return "先看任务要求，再看实际技能。重点判断这个技能是否明确不适用于当前任务。";
+  if (rules.has("required_not_selected")) return "把任务要求与已选技能对照，判断是否漏掉了更合适的技能；不要只看任务最终有没有完成。";
+  if (rules.has("user_correction_candidate") || rules.has("label_evidence_conflict")) return "已有反馈或结论与证据可能冲突。以原始记录和文件检查结果为准，必要时修改旧结论。";
+  if (rules.has("confirmed_routing_issue") || rules.has("confirmed_task_failure")) return "这条已有失败结论。请核对证据是否仍然支持它，再保存你的判断。";
+  if (!task.findings.length) return "没有待复核提示，但仍可检查技能和文件。没有提示不等于任务成功。";
+  return "先读提示，再核对技能选择和检查结果。提示只是线索，不是自动结论。";
+}
+
 function renderDetail(detail) {
   const task = detail.task;
   state.details.set(task.task_id, detail);
@@ -135,33 +159,41 @@ function renderDetail(detail) {
   if (!selected) return;
   const skills = task.selections?.length
     ? task.selections.map((name, index) => `<span class="skill-chip ${index > 0 && name === task.selections[index - 1] ? "repeat" : ""}">${h(name)}</span>`).join("")
-    : '<span class="task-skill">未记录 Skill 选择</span>';
+    : '<span class="task-skill">未记录技能选择</span>';
   const findings = task.findings.length ? `<div class="finding-list">${task.findings.map((finding) => `
-    <article class="finding ${h(finding.priority.toLowerCase())}"><div class="finding-head">${priorityBadge(finding.priority)}<span class="finding-rule">${h(finding.rule)}</span></div><p>${h(finding.evidence)}</p></article>`).join("")}</div>`
-    : '<div class="no-findings"><svg><use href="#i-check"/></svg>没有命中已定义规则；这不等于任务成功。</div>';
+    <article class="finding ${h(finding.priority.toLowerCase())}"><div class="finding-head">${priorityBadge(finding.priority)}<span class="finding-rule" title="规则代码：${h(finding.rule)}">${h(findingLabels[finding.rule] || "需要人工核对这条提示")}</span></div><p>${h(finding.evidence)}</p></article>`).join("")}</div>`
+    : '<div class="no-findings"><svg><use href="#i-check"/></svg>没有命中检查规则；这不等于任务成功。</div>';
   const verifications = task.verification.length ? `<div class="evidence-list">${task.verification.map((verification) => `
-    <div class="evidence-item"><div class="evidence-meta"><span>结果：${h(labels.outcome[verification.outcome] || verification.outcome)}</span><span>验证来源：${h(verification.source)}</span><span>产物来源：${h(verification.artifact_source)}</span></div>
+    <div class="evidence-item"><div class="evidence-meta"><span>检查结果：${h(labels.outcome[verification.outcome] || verification.outcome)}</span><span>检查来源：${h(verification.source)}</span><span>文件来源：${h(verification.artifact_source)}</span></div>
     <ul>${(verification.evidence || []).map((evidence) => `<li>${h(evidence)}</li>`).join("")}</ul></div>`).join("")}</div>`
-    : '<p class="task-skill">尚未记录客观验证。缺少验证时，产物与结果保持未知。</p>';
+    : '<p class="task-skill">尚未记录独立的文件检查。缺少检查时，文件产物与最终结果保持未知。</p>';
   const events = detail.events.length ? `<div class="timeline">${detail.events.map((event) => {
     const payload = event.payload;
-    const name = payload.name || (payload.exit_code !== undefined ? `exit_code=${payload.exit_code}` : payload.outcome || "事件");
+    const name = payload.name || (payload.exit_code !== undefined ? `退出码 ${payload.exit_code}` : payload.outcome || "事件");
     const subtitle = payload.status || payload.kind || payload.source || "已记录";
     return `<details class="event-row"><summary><span class="event-index">${h(event.sequence)}</span><span class="event-name"><strong>${h(name)}</strong><span>${h(labels.events[event.type] || event.type)} · ${h(subtitle)}</span></span><span class="event-type">${h(formatDate(event.created_at))}</span></summary><pre>${h(JSON.stringify(payload, null, 2))}</pre></details>`;
   }).join("")}</div>` : '<p class="task-skill">该任务没有事件记录。</p>';
   const revisions = detail.revisions.length ? detail.revisions.map((revision) => `
     <article class="revision"><div class="revision-head"><span class="label-tag">${h(revision.source === "human" ? "人工" : revision.source === "observed" ? "观察" : "自报告")} · ${h(labels.outcome[revision.outcome])}</span><span class="task-skill">${h(labels.stage[revision.failure_stage])}</span><time>${h(formatDate(revision.created_at))}</time></div>
     <p>${h(revision.comment || "无说明")}</p><small>修订原因：${h(revision.reason)} · 操作者：${h(revision.actor)}</small></article>`).join("")
-    : '<p class="task-skill">尚无人工或自动标签。</p>';
+    : '<p class="task-skill">尚无人工或自动结论。</p>';
 
   $("#detail").innerHTML = `<header class="detail-head"><div class="detail-kicker">${priorityBadge(task.priority)}<span class="task-id">${h(task.task_id)}</span></div>
-    <h1>${h(task.goal)}</h1><div class="detail-meta"><span>Agent <strong>${h(task.agent)}</strong></span><span>记录时间 <strong>${h(formatDate(task.created_at))}</strong></span><span>执行状态 <strong>${h(labels.status[task.execution_status])}</strong></span></div></header>
-    <section class="section-block"><div class="section-title"><h2>技能选择</h2><span>${h(task.selection_count)} 次选择</span></div><div class="skill-list">${skills}</div></section>
-    <section class="section-block"><div class="section-title"><h2>五维证据状态</h2><span>各维度独立判定</span></div><div class="dimension-grid">${dimensionCards(task.assessment)}</div></section>
-    <section class="section-block"><div class="section-title"><h2>待复核信号</h2><span>${h(task.findings.length)} 条</span></div>${findings}</section>
-    <section class="section-block"><div class="section-title"><h2>产物与验证证据</h2><span>${h(task.verification.length)} 次验证</span></div>${verifications}</section>
-    <section class="section-block"><div class="section-title"><h2>事件时间线</h2><span>原始记录 · ${h(detail.events.length)} 条</span></div>${events}</section>
-    <section class="section-block"><div class="section-title"><h2>结论修订历史</h2><span>${h(detail.revisions.length)} 次</span></div>${revisions}</section>`;
+    <h1>${h(task.goal)}</h1><div class="detail-meta"><span>执行代理 <strong>${h(task.agent)}</strong></span><span>记录时间 <strong>${h(formatDate(task.created_at))}</strong></span><span>执行状态 <strong>${h(labels.status[task.execution_status])}</strong></span></div></header>
+    <div class="review-guide" aria-label="审核步骤">
+      <div class="guide-step"><span class="guide-number">1</span><p><strong>看待复核提示</strong><small>了解为什么提醒你</small></p></div>
+      <div class="guide-step"><span class="guide-number">2</span><p><strong>核对技能和证据</strong><small>看实际做了什么</small></p></div>
+      <div class="guide-step"><span class="guide-number">3</span><p><strong>在右侧写判断</strong><small>说明依据并保存</small></p></div>
+    </div>
+    <p class="context-hint"><strong>这条怎么看：</strong>${h(reviewHint(task))}</p>
+    <section class="section-block"><div class="section-title"><h2>1. 待复核提示</h2><span>${h(task.findings.length)} 条</span></div>${findings}</section>
+    <section class="section-block"><div class="section-title"><h2>2. 核对技能和证据</h2><span>选择、执行、文件分别判断</span></div>
+      <div class="evidence-group"><h3>实际选择了哪些技能</h3><div class="skill-list">${skills}</div></div>
+      <div class="evidence-group"><h3>执行情况速览</h3><div class="dimension-grid">${dimensionCards(task.assessment)}</div></div>
+      <div class="evidence-group"><h3>生成的文件与检查结果</h3>${verifications}</div>
+    </section>
+    <details class="section-block raw-records"><summary><div class="section-title"><h2>原始执行记录</h2><span>${h(detail.events.length)} 条</span></div></summary>${events}</details>
+    <section class="section-block"><div class="section-title"><h2>以前的判断与修改记录</h2><span>${h(detail.revisions.length)} 次</span></div>${revisions}</section>`;
 
   const current = $("#current-label");
   current.innerHTML = currentLabelHtml(task);
@@ -181,8 +213,8 @@ async function loadDetail(taskId, { resetForm = true } = {}) {
     if (resetForm) {
       $("#review-comment").value = "";
       $("#comment-count").textContent = "0 / 1800";
-      $("input[name=decision][value=confirm]").checked = true;
-      $("#stage-field").hidden = false;
+      $$("input[name=decision]").forEach((input) => { input.checked = false; });
+      $("#stage-field").hidden = true;
     }
     renderDetail(detail);
   } catch (error) {
@@ -268,8 +300,14 @@ async function saveReview(event) {
   const failureStage = $("#failure-stage").value;
   const errorNode = $("#save-error");
   errorNode.hidden = true;
+  if (!decision) {
+    errorNode.textContent = "请先选择“确认有问题”“这是误报”或“暂时无法判断”。";
+    errorNode.hidden = false;
+    $("input[name=decision]").focus();
+    return;
+  }
   if (comment.length < 2) {
-    errorNode.textContent = "请填写至少 2 个字符的审核说明。";
+    errorNode.textContent = "请用至少 2 个字符说明你的判断依据。";
     errorNode.hidden = false;
     $("#review-comment").focus();
     return;
@@ -283,7 +321,7 @@ async function saveReview(event) {
       body: JSON.stringify({ task_id: state.selectedId, decision, failure_stage: failureStage, comment }),
     });
     updateProgress(saved.progress);
-    toast(saved.result.duplicate ? "相同结论已存在，没有重复写入。" : "人工结论已保存，修订历史已保留。 ");
+    toast(saved.result.duplicate ? "相同判断已存在，没有重复写入。" : "判断已保存，历史记录已保留。");
     reviewFormReset();
     await loadTasks({ preserveSelection: true });
     if (state.view === "compare") await loadCompareTasks(true);
@@ -292,7 +330,7 @@ async function saveReview(event) {
     errorNode.hidden = false;
   } finally {
     button.disabled = !state.selectedId;
-    button.querySelector("span").textContent = "保存人工结论";
+    button.querySelector("span").textContent = "保存判断";
   }
 }
 
@@ -332,9 +370,9 @@ function comparisonCard(detail, letter) {
     : "尚未审核";
   return `<article class="compare-card"><header class="compare-card-head">${priorityBadge(task.priority)}<h2>${h(task.goal)}</h2><p>${letter} · ${h(task.task_id)}</p></header>
     <section class="compare-section"><h3>技能选择</h3><div class="skill-list">${task.selections.length ? task.selections.map((name) => `<span class="skill-chip">${h(name)}</span>`).join("") : "无记录"}</div></section>
-    <section class="compare-section"><h3>五维状态</h3><div class="dimension-grid">${dimensionCards(task.assessment)}</div></section>
-    <section class="compare-section"><h3>最新产物证据</h3><div class="compare-evidence">${h(evidence)}</div></section>
-    <section class="compare-section"><h3>人工结论</h3><div class="compare-label">${h(label)}</div></section></article>`;
+    <section class="compare-section"><h3>执行情况</h3><div class="dimension-grid">${dimensionCards(task.assessment)}</div></section>
+    <section class="compare-section"><h3>最新文件检查证据</h3><div class="compare-evidence">${h(evidence)}</div></section>
+    <section class="compare-section"><h3>人工判断</h3><div class="compare-label">${h(label)}</div></section></article>`;
 }
 
 function renderComparison() {

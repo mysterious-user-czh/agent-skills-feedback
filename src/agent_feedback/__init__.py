@@ -6,6 +6,6 @@ from .service import FeedbackService
 try:
     __version__ = version("agent-feedback-local")
 except PackageNotFoundError:
-    __version__ = "0.12.0"
+    __version__ = "0.12.1"
 
 __all__ = ["FeedbackService"]

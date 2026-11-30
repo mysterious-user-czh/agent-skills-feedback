@@ -1,4 +1,4 @@
-# Agent Skills Feedback · Hermes Windows 一键安装包（0.12.0）
+# Agent Skills Feedback · Hermes Windows 一键安装包（0.12.1）
 
 ## 安装
 
@@ -66,7 +66,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1
 
 ## 升级与卸载
 
-从旧版升级时，先用旧包的 `uninstall.ps1` 卸载且**不要加 `-Purge`**，再用同一 `InstallRoot` 安装本版，以保留 `data\feedback.db`。操作前备份需要保留的数据。
+只从 0.12.0 更新审核台界面时，推荐使用 Release 中的 `hermes-review-ui-only-v0.12.1.zip`，不必卸载插件。解压后运行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1 -InstallRoot "D:\KimiData\agent-feedback"
+```
+
+将 `InstallRoot` 换成现有安装目录。脚本先备份 `review-ui`，再替换网页文件；不修改 MCP、采集器、Skill、数据库或 Hermes 配置。刷新审核页面即可看到新界面。
+
+需要完整升级核心包时，先用旧包的 `uninstall.ps1` 卸载且**不要加 `-Purge`**，再用同一 `InstallRoot` 安装本版，以保留 `data\feedback.db`。操作前备份需要保留的数据。
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1

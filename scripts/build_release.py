@@ -63,8 +63,29 @@ def main() -> None:
             f"payload/{wheel.name}",
         ):
             assert required in names, required
+
+    ui_staging = ROOT / "build" / f"hermes-review-ui-only-v{VERSION}"
+    ui_package = DIST / f"hermes-review-ui-only-v{VERSION}.zip"
+    if ui_staging.exists():
+        shutil.rmtree(ui_staging)
+    shutil.copytree(
+        ROOT / "review-ui", ui_staging / "review-ui",
+        ignore=shutil.ignore_patterns("data", "node_modules", "__pycache__"),
+    )
+    shutil.copy2(ROOT / "packaging" / "review-ui-only" / "update.ps1", ui_staging / "update.ps1")
+    with zipfile.ZipFile(ui_package, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(ui_staging.rglob("*")):
+            if path.is_file():
+                archive.write(path, path.relative_to(ui_staging))
+    with zipfile.ZipFile(ui_package) as archive:
+        names = archive.namelist()
+        assert not any(name.endswith((".db", ".db-wal", ".db-shm")) for name in names)
+        for required in ("update.ps1", "review-ui/index.html", "review-ui/styles.css", "review-ui/src/main.js"):
+            assert required in names, required
+        assert not any(name.startswith("review-ui/data/") for name in names)
+
     outputs = []
-    for path in (wheel, PACKAGE):
+    for path in (wheel, PACKAGE, ui_package):
         outputs.append({
             "path": str(path.relative_to(ROOT)).replace("\\", "/"),
             "bytes": path.stat().st_size,

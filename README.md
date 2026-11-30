@@ -4,7 +4,7 @@
 
 > 为保持现有安装兼容，Python 包、命令、Skill 目录和 MCP 注册名仍使用 `agent-feedback`；变更的是项目展示名与 GitHub 仓库名。
 
-当前版本：**0.12.0**。新增本机人工审核台、全库搜索、静态文件白名单、Windows 双击启动与桌面快捷方式；项目展示名改为 Agent Skills Feedback，原有技术标识保持兼容。
+当前版本：**0.12.1**。修复外部浏览器中长技能名称撑破审核台三栏布局的问题，新增三步审核引导与普通语言说明，并取消默认勾选“确认有问题”。核心事件协议和 4 个 MCP 工具不变。
 
 项目提供面向多 Agent 的开放事件协议和通用 `SessionResult` 导入。**目前完成真实宿主验收的是 Hermes**；确定性参考 engine 只证明接口可复用，不是第二个真实 LLM Agent。
 
@@ -28,13 +28,15 @@
 
 ### Hermes Windows 一键包
 
-从 [v0.12.0 Release](https://github.com/mysterious-user-czh/agent-skills-feedback/releases/tag/v0.12.0) 下载 `hermes-agent-feedback-plugin-v0.12.0.zip`，解压后在包目录运行：
+从 [v0.12.1 Release](https://github.com/mysterious-user-czh/agent-skills-feedback/releases/tag/v0.12.1) 下载 `hermes-agent-feedback-plugin-v0.12.1.zip`，解压后在包目录运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
 安装需要 Python 3.10+ 和联网获取依赖。脚本不会覆盖已有同名 Skill 或 MCP；默认启动每 60 秒运行一次的本地采集器，但不创建开机启动项。升级、状态检查、停止和保留数据卸载见 [Hermes 一键包说明](packaging/hermes-plugin/README.md)。
+
+已安装 0.12.0 且只需要本次界面修正时，下载 `hermes-review-ui-only-v0.12.1.zip`，解压后运行 `update.ps1 -InstallRoot <现有安装目录>`。这个小包会先备份审核台，只替换网页文件，不修改 MCP、采集器、Skill、数据库或 Hermes 配置。
 
 ### 从源码安装
 
@@ -118,7 +120,7 @@ agent-feedback --db data/feedback.db --contracts examples/contracts.json watch-h
 .venv/Scripts/python tests/test_mcp_stdio.py
 ```
 
-0.12.0 发布前实测：**90/90 unittest 通过**，独立 MCP stdio 4 工具全链路通过；审核台已在浏览器验证三类写回、全库搜索、前后对照和窄屏布局，Windows 启动器已验证真实库连接、重复启动复用与停止。
+0.12.1 发布前实测：**90/90 unittest 通过**，独立 MCP stdio 4 工具全链路通过；审核台已在浏览器验证三类写回、全库搜索、前后对照和窄屏布局，Windows 启动器已验证真实库连接、重复启动复用与停止。
 
 历史验收不冒充当前泛化结论：
 
